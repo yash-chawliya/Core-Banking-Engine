@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id            Int           @id @default(autoincrement())
+  userId        Int
+  accountNumber String        @unique
+  balance       Decimal       @db.Decimal(19, 4) // Precision for financial systems
+  version       Int           @default(1)
+  createdAt     DateTime      @default(now())
+
+  // Relations (optional for querying)
+  sentTransactions     Transaction[] @relation("SenderRelation")
+  receivedTransactions Transaction[] @relation("ReceiverRelation")
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAW
+  TRANSFER
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model Transaction {
+  id                String            @id @default(uuid())
+  senderAccountId   Int?
+  receiverAccountId Int?
+  amount            Decimal           @db.Decimal(19, 4)
+  type              TransactionType
+  status            TransactionStatus @default(PENDING)
+  createdAt         DateTime          @default(now())
+
+  senderAccount     Account?          @relation("SenderRelation", fields: [senderAccountId], references: [id])
+  receiverAccount   Account?          @relation("ReceiverRelation", fields: [receiverAccountId], references: [id])
+
+  @@index([senderAccountId, createdAt])
+  @@index([receiverAccountId, createdAt])
+}
