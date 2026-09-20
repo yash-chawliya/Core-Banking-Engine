@@ -48,7 +48,7 @@ async function runDeadlockTest() {
   const successes = results.filter(r => r.status === 'success').length;
   const failures = results.filter(r => r.status !== 'success').length;
 
-  console.log(`\nResults: ${successes} successful, ${failures} failed (dropped due to retries exhausting).`);
+  console.log(`\nResults: ${successes} successful, ${failures} failed.`);
 
   const finalA = await prisma.account.findUnique({ where: { id: accA.id } });
   const finalB = await prisma.account.findUnique({ where: { id: accB.id } });
@@ -59,10 +59,10 @@ async function runDeadlockTest() {
   console.log(`\nFinal Account A Balance: $${finalA.balance} (Expected: ${expectedA})`);
   console.log(`Final Account B Balance: $${finalB.balance} (Expected: ${expectedB})`);
 
-  if (Number(finalA.balance) === expectedA && Number(finalB.balance) === expectedB) {
-    console.log('✅ PASS: Balances are PERFECT! System dropped conflicting transactions to protect data integrity.');
+  if (successes === 20 && failures === 0 && Number(finalA.balance) === expectedA && Number(finalB.balance) === expectedB) {
+    console.log('✅ PASS: Deterministic row locking completed all circular transfers without a deadlock.');
   } else {
-    console.log('❌ FAIL: Balances are incorrect. Money was lost or duplicated.');
+    console.log('❌ FAIL: Circular transfer handling did not complete all requests or balances are incorrect.');
   }
 
   await prisma.$disconnect();

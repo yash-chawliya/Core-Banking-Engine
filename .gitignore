@@ -1,4 +1,10 @@
 node_modules
 .env
 .DS_Store
+seed.js
+test-1-overdraft.js 
+test-2-idempotency.js 
+test-3-statement.js 
+test-4-deadlock.js 
+test-concurrency.js
 

@@ -40,6 +40,19 @@ async function runTest() {
   console.log(`Sender Balance changed by:`, Number(finalSender.balance) - Number(sender.balance));
   console.log(`Receiver Balance changed by:`, Number(finalReceiver.balance) - Number(receiver.balance));
 
+  const successful = data.data?.successful ?? 0;
+  const expectedSender = Number(sender.balance) - successful;
+  const expectedReceiver = Number(receiver.balance) + successful;
+  const balancesAreConsistent =
+    Number(finalSender.balance) === expectedSender &&
+    Number(finalReceiver.balance) === expectedReceiver;
+
+  if (balancesAreConsistent) {
+    console.log('✅ PASS: Final balances match the number of committed pessimistic transfers.');
+  } else {
+    console.error(`❌ FAIL: Expected sender ${expectedSender} and receiver ${expectedReceiver}.`);
+  }
+
   await prisma.$disconnect();
 }
 

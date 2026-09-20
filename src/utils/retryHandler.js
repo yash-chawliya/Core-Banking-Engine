@@ -2,7 +2,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Executes a function with exponential backoff retries.
- * Useful for handling concurrency conflicts in optimistic locking.
+ * Useful for handling transient database concurrency conflicts.
  * 
  * @param {Function} operation - The operation to retry (should return a Promise)
  * @param {number} maxRetries - Maximum number of retries
@@ -16,11 +16,15 @@ const withRetry = async (operation, maxRetries = 3, baseDelayMs = 100) => {
     } catch (error) {
       // Check if it's our custom Concurrency Conflict error or Prisma's P2025 (Record not found)
       // which can happen if updateMany doesn't find the record with the expected version
-      if (
-        error.message === 'Concurrency Conflict' || 
+      const isRetryableConflict =
+        error.message === 'Concurrency Conflict' ||
         error.code === 'P2025' ||
-        error.message.includes('Concurrency Conflict')
-      ) {
+        error.code === 'P2034' ||
+        error.code === '40P01' ||
+        error.code === '40001' ||
+        error.message?.includes('Concurrency Conflict');
+
+      if (isRetryableConflict) {
         if (attempt === maxRetries) {
           throw new Error(`Transaction failed after ${maxRetries} retries due to high concurrency.`);
         }
